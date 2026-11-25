@@ -4,11 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { audit } from "../lib/audit.js";
 import { notify } from "../lib/notify.js";
-import { emailMatchesWebsite } from "../lib/company.js";
-import { COMPANY_CHECKS, REQUIRED_CHECKS, VIEW_ALERT_PER_DAY } from "../lib/corporate-number.js";
-import { appUrl } from "../lib/email.js";
 import { localizeQuestion } from "../lib/interview-translations.js";
-import { enqueueEmail } from "../lib/email-queue.js";
 import { parse, HttpError } from "../lib/http.js";
 import { z } from "zod";
 
@@ -16,7 +12,7 @@ export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireAdmin);
 
-const ROLES = ["STUDENT", "EMPLOYER", "ADMIN"] as const;
+const ROLES = ["STUDENT", "ADMIN"] as const;
 const FEEDBACK_STATUSES = ["NEW", "IN_PROGRESS", "RESOLVED"] as const;
 const FEEDBACK_TYPES = ["BUG", "FEATURE", "COMMENT"] as const;
 const CATEGORIES = ["BEHAVIORAL", "TECHNICAL", "SITUATIONAL"] as const;
@@ -35,9 +31,7 @@ adminRouter.get("/stats", async (_req, res) => {
   since14.setHours(0, 0, 0, 0);
   const since7 = new Date(now - 7 * DAY);
 
-  const since30 = new Date(now - 30 * DAY);
-
-  const [users, newUsers, admins, suspended, projects, certifications, attempts, openFeedback, comments, questions, recentUsers, pendingCompanies, students, completeProfiles, visibleStudents, approvedCompanies, companySearches, companyViews, failedEmails] =
+  const [users, newUsers, admins, suspended, projects, certifications, attempts, openFeedback, comments, questions, recentUsers, students, completeProfiles, failedEmails] =
     await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { createdAt: { gte: since7 } } }),
@@ -50,14 +44,9 @@ adminRouter.get("/stats", async (_req, res) => {
       prisma.comment.count(),
       prisma.interviewQuestion.count(),
       prisma.user.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      prisma.company.count({ where: { status: "PENDING", user: { emailVerified: { not: null } } } }),
       prisma.user.count({ where: { role: "STUDENT" } }),
-      // "Complete" means a company would have something to judge: a headline, a skill and a project.
+      // "Complete" means the portfolio has something to show: a headline, a skill and a project.
       prisma.studentProfile.count({ where: { headline: { not: null }, skills: { isEmpty: false }, projects: { some: {} } } }),
-      prisma.studentProfile.count({ where: { companyVisibleSince: { not: null } } }),
-      prisma.company.count({ where: { status: "APPROVED" } }),
-      prisma.companyActivity.count({ where: { type: "SEARCH", createdAt: { gte: since30 } } }),
-      prisma.companyActivity.count({ where: { type: "VIEW", createdAt: { gte: since30 } } }),
       prisma.emailJob.count({ where: { failedAt: { not: null } } }),
     ]);
 
@@ -87,12 +76,9 @@ adminRouter.get("/stats", async (_req, res) => {
     }),
   ]);
 
-  const companyAlerts = await busyCompanies();
-
   res.json({
-    companyAlerts,
-    totals: { users, newUsers, admins, suspended, projects, certifications, attempts, openFeedback, comments, questions, pendingCompanies, failedEmails },
-    outcomes: { students, completeProfiles, visibleStudents, approvedCompanies, companySearches, companyViews },
+    totals: { users, newUsers, admins, suspended, projects, certifications, attempts, openFeedback, comments, questions, failedEmails },
+    outcomes: { students, completeProfiles },
     signups,
     latestUsers,
     latestFeedback: latestFeedback.map((f) => ({
@@ -104,109 +90,6 @@ adminRouter.get("/stats", async (_req, res) => {
       userName: f.user.name,
     })),
   });
-});
-
-// ---------- Companies ----------
-
-/** Companies that opened an unusual number of portfolios in the last 24 hours: maybe collecting student data. */
-async function busyCompanies() {
-  const rows = await prisma.companyActivity.groupBy({
-    by: ["companyId"],
-    where: { type: "VIEW", createdAt: { gte: new Date(Date.now() - DAY) } },
-    _count: { _all: true },
-  });
-  const busy = rows.filter((r) => r._count._all >= VIEW_ALERT_PER_DAY);
-  if (busy.length === 0) return [];
-  const companies = await prisma.company.findMany({ where: { id: { in: busy.map((r) => r.companyId) } }, select: { id: true, name: true } });
-  return busy
-    .map((r) => ({ id: r.companyId, name: companies.find((c) => c.id === r.companyId)?.name ?? "", views: r._count._all }))
-    .sort((a, b) => b.views - a.views);
-}
-
-const COMPANY_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
-
-adminRouter.get("/companies", async (req, res) => {
-  const status = req.query["status"];
-  const companies = await prisma.company.findMany({
-    where: oneOf(COMPANY_STATUSES, status) ? { status } : {},
-    orderBy: { createdAt: "desc" },
-    take: 200,
-    include: { user: { select: { name: true, email: true, emailVerified: true } } },
-  });
-
-  const recentViews = await prisma.companyActivity.groupBy({
-    by: ["companyId"],
-    where: { type: "VIEW", companyId: { in: companies.map((c) => c.id) }, createdAt: { gte: new Date(Date.now() - DAY) } },
-    _count: { _all: true },
-  });
-  const viewsById = new Map(recentViews.map((r) => [r.companyId, r._count._all]));
-
-  res.json({
-    viewAlertPerDay: VIEW_ALERT_PER_DAY,
-    companies: companies.map(({ user, ...company }) => ({
-      ...company,
-      viewsLast24h: viewsById.get(company.id) ?? 0,
-      contactName: user.name,
-      contactEmail: user.email,
-      emailConfirmed: Boolean(user.emailVerified),
-      // A work email on the company's own domain is good evidence; the admin still decides.
-      emailMatchesWebsite: emailMatchesWebsite(user.email, company.website),
-    })),
-  });
-});
-
-/** The admin's checklist for one company (法人番号, social insurance, ...). Saved as they tick each box. */
-adminRouter.put("/companies/:id/checks", async (req, res) => {
-  const { checks } = parse(z.strictObject({ checks: z.array(z.enum(COMPANY_CHECKS)).max(COMPANY_CHECKS.length) }), req.body);
-  const company = await prisma.company.findUnique({ where: { id: String(req.params["id"]) }, select: { id: true } });
-  if (!company) throw new HttpError(404, "Company not found");
-
-  const updated = await prisma.company.update({ where: { id: company.id }, data: { checks: [...new Set(checks)] } });
-  res.json({ company: updated });
-});
-
-const reviewSchema = z.object({
-  status: z.enum(["APPROVED", "REJECTED"]),
-  note: z.string().trim().max(500).optional(),
-});
-
-adminRouter.post("/companies/:id/review", async (req, res) => {
-  const body = parse(reviewSchema, req.body);
-  const company = await prisma.company.findUnique({
-    where: { id: String(req.params["id"]) },
-    include: { user: { select: { name: true, email: true, emailVerified: true } } },
-  });
-  if (!company) throw new HttpError(404, "Company not found");
-  if (body.status === "APPROVED" && !company.user.emailVerified) {
-    throw new HttpError(400, "This company hasn't confirmed its email address yet.");
-  }
-  if (body.status === "APPROVED" && !company.corporateNumber) {
-    throw new HttpError(400, "This company hasn't entered its corporate number (法人番号) yet.", "CORPORATE_NUMBER_MISSING");
-  }
-  if (body.status === "APPROVED" && !REQUIRED_CHECKS.every((c) => company.checks.includes(c))) {
-    throw new HttpError(400, "Check the company's registration and social insurance before approving it.", "CHECKS_REQUIRED");
-  }
-
-  const updated = await prisma.company.update({
-    where: { id: company.id },
-    data: { status: body.status, reviewNote: body.status === "REJECTED" ? (body.note ?? null) : null, reviewedAt: new Date() },
-  });
-  await audit(req.auth!.userId, `company.${body.status.toLowerCase()}`, "Company", company.id, {
-    name: company.name,
-    corporateNumber: company.corporateNumber,
-    checks: company.checks,
-  });
-
-  const approved = body.status === "APPROVED";
-  await enqueueEmail(
-    company.user.email,
-    approved ? "Your company account is approved" : "Your company account wasn't approved",
-    approved
-      ? `Hi ${company.user.name},\n\n${company.name} has been approved on Student Career Platform. You can log in here:\n\n${appUrl()}/company`
-      : `Hi ${company.user.name},\n\n${company.name} wasn't approved on Student Career Platform.${body.note ? `\n\nReason: ${body.note}` : ""}\n\nYou can update your company details and submit again here:\n\n${appUrl()}/company/profile`,
-  );
-
-  res.json({ company: updated });
 });
 
 // ---------- Users ----------

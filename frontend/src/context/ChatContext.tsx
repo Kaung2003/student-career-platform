@@ -65,7 +65,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     abortRef.current?.abort();
     setActive(null);
     setError(null);
-    if (!user || user.role === "EMPLOYER") {
+    if (!user) {
       setConversations([]);
       setConfigured(null);
       return;

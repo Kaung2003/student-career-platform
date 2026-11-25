@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
-import { blockEmployers, requireAuth } from "../middleware/require-auth.js";
+import { requireAuth } from "../middleware/require-auth.js";
 import { prisma } from "../lib/prisma.js";
 import { HttpError, parse } from "../lib/http.js";
 import { optionalText, optionalUrl, tagList } from "../lib/schemas.js";
 
 export const projectRouter = Router();
 
-projectRouter.use(requireAuth, blockEmployers);
+projectRouter.use(requireAuth);
 
 const projectSchema = z.object({
   title: z.string().trim().min(1, "is required").max(120, "must be at most 120 characters"),

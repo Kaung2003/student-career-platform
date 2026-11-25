@@ -1,4 +1,4 @@
-export type Role = "STUDENT" | "EMPLOYER" | "ADMIN";
+export type Role = "STUDENT" | "ADMIN";
 
 export interface User {
   id: string;
@@ -7,35 +7,6 @@ export interface User {
   role: Role;
   /** False for accounts that only sign in with Google. */
   hasPassword: boolean;
-}
-
-export type CompanyStatus = "PENDING" | "APPROVED" | "REJECTED";
-
-export interface Company {
-  id: string;
-  name: string;
-  website: string;
-  industry: string | null;
-  location: string | null;
-  description: string | null;
-  status: CompanyStatus;
-  reviewNote: string | null;
-  corporateNumber: string | null;
-  checks: CompanyCheck[];
-  createdAt: string;
-}
-
-/** What an admin checks before approving a company. REGISTRY and INSURANCE are required. */
-export const COMPANY_CHECKS = ["REGISTRY", "INSURANCE", "ACTIVITY", "ADDRESS", "PHONE"] as const;
-export type CompanyCheck = (typeof COMPANY_CHECKS)[number];
-export const REQUIRED_CHECKS: CompanyCheck[] = ["REGISTRY", "INSURANCE"];
-
-export interface AdminCompany extends Company {
-  contactName: string;
-  contactEmail: string;
-  emailConfirmed: boolean;
-  emailMatchesWebsite: boolean;
-  viewsLast24h: number;
 }
 
 export interface Project {
@@ -62,18 +33,7 @@ export interface StudentProfile {
   website: string | null;
   resumeUrl: string | null;
   transcriptUrl: string | null;
-  companyVisibleSince: string | null;
   projects?: Project[];
-}
-
-export interface StudentSearchResult {
-  name: string;
-  slug: string;
-  headline: string | null;
-  school: string | null;
-  gradYear: number | null;
-  skills: string[];
-  projectCount: number;
 }
 
 export type CertStatus = "PLANNING" | "IN_PROGRESS" | "COMPLETED";
@@ -123,8 +83,6 @@ export interface PublicPortfolio {
   linkedin: string | null;
   website: string | null;
   resumeUrl: string | null;
-  /** The student turned on "Show me to companies". */
-  openToWork: boolean;
   certifications: { id: string; name: string; provider: string | null; examDate: string | null }[];
   projects: Project[];
 }
@@ -149,9 +107,7 @@ export interface ProfileComment {
 export type FeedbackStatus = "NEW" | "IN_PROGRESS" | "RESOLVED";
 
 export interface AdminStats {
-  companyAlerts: { id: string; name: string; views: number }[];
   totals: {
-    pendingCompanies: number;
     failedEmails: number;
     users: number;
     newUsers: number;
@@ -167,10 +123,6 @@ export interface AdminStats {
   outcomes: {
     students: number;
     completeProfiles: number;
-    visibleStudents: number;
-    approvedCompanies: number;
-    companySearches: number;
-    companyViews: number;
   };
   signups: { date: string; count: number }[];
   latestUsers: { id: string; name: string; email: string; role: Role; createdAt: string }[];
@@ -219,12 +171,4 @@ export interface AdminComment {
   authorEmail: string;
   profileSlug: string;
   profileName: string;
-}
-
-/** An approved company that opened the student's portfolio. */
-export interface CompanyView {
-  name: string;
-  website: string;
-  views: number;
-  lastViewedAt: string;
 }

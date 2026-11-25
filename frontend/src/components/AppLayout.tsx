@@ -13,7 +13,6 @@ import { useI18n } from "../i18n/I18nContext";
 import type { MessageKey } from "../i18n/locales/en";
 import {
   ArrowLeftIcon,
-  BuildingIcon,
   SettingsIcon,
   AwardIcon,
   HelpCircleIcon,
@@ -85,7 +84,6 @@ const adminSections: Section[] = [
     items: [
       { to: "/admin", label: "nav.overview", icon: DashboardIcon },
       { to: "/admin/users", label: "nav.users", icon: UsersIcon },
-      { to: "/admin/companies", label: "nav.companies", icon: BuildingIcon },
       { to: "/admin/feedback", label: "nav.feedbackInbox", icon: InboxIcon },
       { to: "/admin/questions", label: "nav.questions", icon: HelpCircleIcon },
       { to: "/admin/comments", label: "nav.comments", icon: MessageSquareIcon },
@@ -94,27 +92,9 @@ const adminSections: Section[] = [
   },
 ];
 
-const companySections: Section[] = [
-  {
-    title: "nav.company",
-    items: [
-      { to: "/company", label: "common.dashboard", icon: DashboardIcon },
-      { to: "/company/students", label: "company.searchTitle", icon: SearchIcon },
-      { to: "/company/profile", label: "company.profileTitle", icon: BuildingIcon },
-    ],
-  },
-  {
-    title: "nav.support",
-    items: [
-      { to: "/company/settings", label: "nav.settings", icon: SettingsIcon },
-      { to: "/company/feedback", label: "nav.feedback", icon: MessageSquareIcon },
-    ],
-  },
-];
+export type LayoutVariant = "app" | "admin";
 
-export type LayoutVariant = "app" | "admin" | "company";
-
-const HOME: Record<LayoutVariant, string> = { app: "/dashboard", admin: "/admin", company: "/company" };
+const HOME: Record<LayoutVariant, string> = { app: "/dashboard", admin: "/admin" };
 
 function SidebarContent({
   slug,
@@ -133,9 +113,7 @@ function SidebarContent({
   const navSections: Section[] =
     variant === "admin"
       ? adminSections
-      : variant === "company"
-        ? companySections
-        : user?.role === "ADMIN"
+      : user?.role === "ADMIN"
         ? [...sections, { title: "nav.administration", items: [{ to: "/admin", label: "nav.adminPanel", icon: ShieldIcon }] }]
         : sections;
 
@@ -171,7 +149,7 @@ function SidebarContent({
                 <NavLink
                   key={to}
                   to={to}
-                  end={to === "/admin" || to === "/company"}
+                  end={to === "/admin"}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     `group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
@@ -252,10 +230,7 @@ function SidebarContent({
   );
 }
 
-export function AppLayout({ children, variant: requested = "app" }: { children: ReactNode; variant?: LayoutVariant }) {
-  const { user } = useAuth();
-  // Pages open to everyone (like Discover) still show a company account its own panel.
-  const variant: LayoutVariant = user?.role === "EMPLOYER" ? "company" : requested;
+export function AppLayout({ children, variant = "app" }: { children: ReactNode; variant?: LayoutVariant }) {
   const location = useLocation();
   const { t } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -317,7 +292,7 @@ export function AppLayout({ children, variant: requested = "app" }: { children: 
             <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white dark:bg-white dark:text-slate-900">
               Admin
             </span>
-          ) : variant === "company" ? null : (
+          ) : (
           <Link to="/assistant" aria-label={t("nav.assistant")} className="rounded-lg p-2 text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10">
             <SparklesIcon className="h-5 w-5" />
           </Link>

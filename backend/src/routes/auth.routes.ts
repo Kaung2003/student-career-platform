@@ -70,7 +70,7 @@ authRouter.get("/config", (_req, res) => {
   res.json({ googleClientId: googleClientId(), emailConfigured: isEmailConfigured() });
 });
 
-// Strict: a role can't be chosen here. Company accounts sign up through /api/company/register.
+// Strict: a role can't be chosen here; every new account is a student.
 const registerSchema = z.strictObject({ name: personName, email, password });
 
 /** Password sign-up: the account can't log in until the emailed link is clicked. */

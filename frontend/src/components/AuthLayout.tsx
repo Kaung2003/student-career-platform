@@ -9,11 +9,6 @@ const STUDENT_PANEL: { title: MessageKey; highlights: MessageKey[] } = {
   highlights: ["auth.highlight1", "auth.highlight2", "auth.highlight3"],
 };
 
-export const COMPANY_PANEL: typeof STUDENT_PANEL = {
-  title: "company.panelHeadline",
-  highlights: ["company.highlight1", "company.highlight2", "company.highlight3"],
-};
-
 export function AuthLayout({ title, subtitle, children, panel = STUDENT_PANEL }: { title: string; subtitle: string; children: ReactNode; panel?: typeof STUDENT_PANEL }) {
   const { t } = useI18n();
   return (

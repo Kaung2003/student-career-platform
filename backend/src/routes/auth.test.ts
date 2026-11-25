@@ -109,7 +109,7 @@ describe("registration with a password", () => {
   });
 
   it("never lets someone choose a role when signing up", async () => {
-    for (const role of ["ADMIN", "EMPLOYER"]) {
+    for (const role of ["ADMIN", "STUDENT"]) {
       const res = await request(app)
         .post("/api/auth/register")
         .send({ name: "Mallory", email: "m@example.test", password: "long-enough-pw", role });

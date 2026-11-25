@@ -3,7 +3,7 @@ import { Footer } from "../components/Footer";
 import { useI18n } from "../i18n/I18nContext";
 import type { MessageKey } from "../i18n/locales/en";
 
-const LAST_UPDATED = "2026-11-18";
+const LAST_UPDATED = "2026-11-25";
 
 const PAGES: Record<"privacy" | "terms", { title: MessageKey; intro: MessageKey; sections: [MessageKey, MessageKey][] }> = {
   privacy: {
@@ -14,7 +14,6 @@ const PAGES: Record<"privacy" | "terms", { title: MessageKey; intro: MessageKey;
       ["privacy.useTitle", "privacy.use"],
       ["privacy.aiTitle", "privacy.ai"],
       ["privacy.publicTitle", "privacy.public"],
-      ["privacy.companiesTitle", "privacy.companies"],
       ["privacy.overseasTitle", "privacy.overseas"],
       ["privacy.securityTitle", "privacy.security"],
       ["privacy.incidentTitle", "privacy.incident"],
@@ -31,7 +30,6 @@ const PAGES: Record<"privacy" | "terms", { title: MessageKey; intro: MessageKey;
       ["terms.useTitle", "terms.use"],
       ["terms.contentTitle", "terms.content"],
       ["terms.conductTitle", "terms.conduct"],
-      ["terms.companiesTitle", "terms.companies"],
       ["terms.aiTitle", "terms.ai"],
       ["terms.availabilityTitle", "terms.availability"],
       ["terms.changesTitle", "terms.changes"],

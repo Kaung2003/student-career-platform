@@ -97,20 +97,3 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   }
   next();
 }
-
-/** Company accounts have their own panel: the student features (and their AI costs) aren't for them. */
-export function blockEmployers(req: Request, res: Response, next: NextFunction) {
-  if (req.auth?.role === "EMPLOYER") {
-    res.status(403).json({ error: "This feature is for student accounts." });
-    return;
-  }
-  next();
-}
-
-export function requireEmployer(req: Request, res: Response, next: NextFunction) {
-  if (req.auth?.role !== "EMPLOYER") {
-    res.status(403).json({ error: "Company account required" });
-    return;
-  }
-  next();
-}

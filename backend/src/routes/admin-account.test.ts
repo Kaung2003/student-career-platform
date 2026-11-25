@@ -14,7 +14,7 @@ describe("admin panel", () => {
     const admin = await signUp({ role: "ADMIN" });
     const student = await signUp();
 
-    const promote = await admin.agent.patch(`/api/admin/users/${student.user.id}`).send({ role: "EMPLOYER" });
+    const promote = await admin.agent.patch(`/api/admin/users/${student.user.id}`).send({ role: "ADMIN" });
     expect(promote.status).toBe(200);
 
     const self = await admin.agent.patch(`/api/admin/users/${admin.user.id}`).send({ role: "STUDENT" });

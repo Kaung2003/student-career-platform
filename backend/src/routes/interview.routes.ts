@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { blockEmployers, requireAuth } from "../middleware/require-auth.js";
+import { requireAuth } from "../middleware/require-auth.js";
 import { prisma } from "../lib/prisma.js";
 import { z } from "zod";
 import { complete, isAiConfigured, languageInstruction } from "../lib/ai.js";
@@ -10,7 +10,7 @@ import { localizeQuestion } from "../lib/interview-translations.js";
 
 export const interviewRouter = Router();
 
-interviewRouter.use(requireAuth, blockEmployers);
+interviewRouter.use(requireAuth);
 
 const CATEGORIES = ["BEHAVIORAL", "TECHNICAL", "SITUATIONAL"] as const;
 type Category = (typeof CATEGORIES)[number];

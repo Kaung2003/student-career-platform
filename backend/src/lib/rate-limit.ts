@@ -41,16 +41,6 @@ export const aiLimiter = rateLimit({
   message: message("AI requests"),
 });
 
-/** Company searches per company account — enough for real use, not for copying every student. */
-export const companySearchLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 30,
-  skip,
-  ...durable("company-search"),
-  keyGenerator: (req: Request) => `company-search:${req.auth?.userId ?? ipKeyGenerator(clientIp(req))}`,
-  message: message("searches"),
-});
-
 /** A generous ceiling for everything else. Kept in memory: a database write on every request isn't worth it here. */
 export const apiLimiter = rateLimit({
   windowMs: 60 * 1000,

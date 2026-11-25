@@ -16,5 +16,5 @@ export const FEEDBACK_TYPE_TONE: Record<FeedbackType, BadgeTone> = {
 
 export const FEEDBACK_STATUSES = Object.keys(FEEDBACK_STATUS_TONE) as FeedbackStatus[];
 export const FEEDBACK_TYPES = Object.keys(FEEDBACK_TYPE_TONE) as FeedbackType[];
-export const ROLES: Role[] = ["STUDENT", "EMPLOYER", "ADMIN"];
+export const ROLES: Role[] = ["STUDENT", "ADMIN"];
 export const CATEGORIES: InterviewCategory[] = ["BEHAVIORAL", "TECHNICAL", "SITUATIONAL"];

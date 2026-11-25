@@ -14,14 +14,7 @@ datasource db {
 
 enum Role {
   STUDENT
-  EMPLOYER
   ADMIN
-}
-
-enum CompanyStatus {
-  PENDING
-  APPROVED
-  REJECTED
 }
 
 enum CertStatus {
@@ -59,21 +52,20 @@ enum NotificationType {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
   // Null for accounts that only ever signed in with Google.
-  password  String?
-  role      Role     @default(STUDENT)
+  password       String?
+  role           Role      @default(STUDENT)
   // When the email address was confirmed (verification link or Google). Null = can't log in yet.
-  emailVerified DateTime?
-  googleId      String?   @unique
-  suspended Boolean  @default(false)
+  emailVerified  DateTime?
+  googleId       String?   @unique
+  suspended      Boolean   @default(false)
   // Part of every session token; bumping it logs out all existing sessions.
-  sessionVersion Int @default(0)
+  sessionVersion Int       @default(0)
 
   profile           StudentProfile?
-  company           Company?
   certifications    Certification[]
   interviewAttempts InterviewAttempt[]
   feedback          Feedback[]
@@ -97,17 +89,17 @@ model Certification {
   notes       String?
   resourceUrl String?
 
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
 
 model InterviewQuestion {
-  id       String             @id @default(cuid())
+  id       String            @id @default(cuid())
   category InterviewCategory
   prompt   String
   tip      String?
@@ -134,7 +126,7 @@ model InterviewAttempt {
 }
 
 model Feedback {
-  id      String       @id @default(cuid())
+  id      String         @id @default(cuid())
   type    FeedbackType
   message String
   status  FeedbackStatus @default(NEW)
@@ -148,34 +140,29 @@ model Feedback {
 }
 
 model StudentProfile {
-  id        String   @id @default(cuid())
-  slug      String   @unique
+  id   String @id @default(cuid())
+  slug String @unique
 
-  headline  String?
-  bio       String?
-  school    String?
-  gradYear  Int?
-  skills    String[] @default([])
-  github    String?
-  linkedin  String?
-  website   String?
-  resumeUrl String?
+  headline      String?
+  bio           String?
+  school        String?
+  gradYear      Int?
+  skills        String[] @default([])
+  github        String?
+  linkedin      String?
+  website       String?
+  resumeUrl     String?
   transcriptUrl String?
-  // When the student chose to appear in company search. Null = hidden, which is the default.
-  companyVisibleSince DateTime?
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String   @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @unique
 
-  projects  Project[]
-  comments  Comment[]
-  views     ProfileView[]
-  companyActivity CompanyActivity[]
+  projects Project[]
+  comments Comment[]
+  views    ProfileView[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  @@index([companyVisibleSince])
 }
 
 model Comment {
@@ -202,11 +189,11 @@ model Project {
   githubUrl   String?
   imageUrl    String?
 
-  profile     StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  profileId   String
+  profile   StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId String
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([profileId])
 }
@@ -266,7 +253,7 @@ model ChatMessage {
 }
 
 model ProfileView {
-  id String @id @default(cuid())
+  id          String @id @default(cuid())
   // Hash of viewer IP + day, so repeat visits on the same day count once. Never the raw IP.
   visitorHash String
 
@@ -309,69 +296,15 @@ model AuditLog {
   @@index([createdAt])
 }
 
-// An employer's organization. Stays PENDING until an admin has checked it's a real company.
-model Company {
-  id          String        @id @default(cuid())
-  name        String
-  website     String
-  industry    String?
-  location    String?
-  description String?
-  status      CompanyStatus @default(PENDING)
-  // Shown to the company when a review is rejected.
-  reviewNote  String?
-  reviewedAt  DateTime?
-  // When the company agreed to use student data only for recruiting (個人情報保護法).
-  termsAcceptedAt DateTime?
-  // 法人番号 from the National Tax Agency. Null only for companies that signed up before it was asked.
-  corporateNumber String?   @unique
-  // What the admin checked before approving (see COMPANY_CHECKS), so the review is the same every time.
-  checks          String[]  @default([])
-
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      String        @unique
-
-  activity    CompanyActivity[]
-
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-
-  @@index([status, createdAt])
-}
-
-enum CompanyActivityType {
-  SEARCH
-  VIEW
-}
-
-// What approved companies do with student data. Search text is deliberately not stored.
-model CompanyActivity {
-  id   String              @id @default(cuid())
-  type CompanyActivityType
-
-  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  companyId String
-
-  // The student whose portfolio was viewed. Null for searches.
-  profile   StudentProfile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  profileId String?
-
-  createdAt DateTime @default(now())
-
-  @@index([type, createdAt])
-  @@index([companyId, createdAt])
-  @@index([profileId])
-}
-
 // Emails waiting to be sent, so a provider outage or a restart doesn't lose them.
 model EmailJob {
-  id       String @id @default(cuid())
+  id       String    @id @default(cuid())
   to       String
   subject  String
   // Encrypted: confirmation and reset emails contain links that log someone in.
   body     String
-  attempts Int    @default(0)
-  runAt    DateTime @default(now())
+  attempts Int       @default(0)
+  runAt    DateTime  @default(now())
   // Set when every retry has failed; the body is erased at that point.
   failedAt DateTime?
 

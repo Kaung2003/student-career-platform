@@ -209,11 +209,6 @@ export function PublicPortfolio() {
                 </div>
                 <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{data.name}</h1>
                 {data.headline && <p className="mt-1 text-slate-600 dark:text-slate-300">{data.headline}</p>}
-                {data.openToWork && (
-                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {t("portfolio.openToWork")}
-                  </span>
-                )}
               </div>
 
               {(data.school || data.gradYear) && (
@@ -377,7 +372,7 @@ export function PublicPortfolio() {
             )}
 
             <Section title={t("portfolio.comments", { count: comments.length })}>
-              {user?.role === "EMPLOYER" ? null : user ? (
+              {user ? (
                 <form onSubmit={handleCommentSubmit} className="flex gap-3">
                   <Avatar name={user.name} size="sm" />
                   <div className="flex-1 space-y-2">

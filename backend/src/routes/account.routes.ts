@@ -46,13 +46,12 @@ accountRouter.post("/password", async (req, res) => {
 /** Everything we store about the user, as a downloadable JSON file. */
 accountRouter.get("/export", async (req, res) => {
   const userId = req.auth!.userId;
-  const [user, profile, company, certifications, attempts, feedback, comments, conversations] = await Promise.all([
+  const [user, profile, certifications, attempts, feedback, comments, conversations] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { id: true, name: true, email: true, role: true, createdAt: true },
     }),
     prisma.studentProfile.findUnique({ where: { userId }, include: { projects: true } }),
-    prisma.company.findUnique({ where: { userId } }),
     prisma.certification.findMany({ where: { userId } }),
     prisma.interviewAttempt.findMany({ where: { userId }, include: { question: { select: { prompt: true } } } }),
     prisma.feedback.findMany({ where: { userId } }),
@@ -65,7 +64,6 @@ accountRouter.get("/export", async (req, res) => {
     exportedAt: new Date().toISOString(),
     user,
     profile,
-    company,
     certifications,
     interviewAttempts: attempts,
     feedback,

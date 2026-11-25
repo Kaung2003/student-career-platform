@@ -130,24 +130,6 @@ export function AdminOverview() {
     <div className="space-y-6">
       <PageHeader title={t("admin.overview.title")} description={t("admin.overview.description")} />
 
-      {totals.pendingCompanies > 0 && (
-        <Link
-          to="/admin/companies"
-          className="mb-6 block rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
-        >
-          {t("admin.companies.pendingBanner", { count: totals.pendingCompanies })}
-        </Link>
-      )}
-
-      {stats.companyAlerts.length > 0 && (
-        <Link
-          to="/admin/companies"
-          className="mb-6 block rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 hover:underline dark:bg-red-500/10 dark:text-red-300"
-        >
-          {t("admin.overview.companyAlert", { names: stats.companyAlerts.map((c) => `${c.name} (${c.views})`).join(", ") })}
-        </Link>
-      )}
-
       {totals.failedEmails > 0 && (
         <p className="mb-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300">
           {t("admin.overview.failedEmails", { count: totals.failedEmails })}
@@ -170,15 +152,10 @@ export function AdminOverview() {
 
       <Card>
         <h2 className="font-semibold text-slate-900 dark:text-white">{t("admin.overview.outcomes")}</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("admin.overview.outcomesHint")}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             [t("admin.overview.students"), stats.outcomes.students],
             [t("admin.overview.completeProfiles"), stats.outcomes.completeProfiles],
-            [t("admin.overview.visibleStudents"), stats.outcomes.visibleStudents],
-            [t("admin.overview.approvedCompanies"), stats.outcomes.approvedCompanies],
-            [t("admin.overview.companySearches"), stats.outcomes.companySearches],
-            [t("admin.overview.companyViews"), stats.outcomes.companyViews],
           ].map(([label, value]) => (
             <div key={label}>
               <dd className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">{value}</dd>
