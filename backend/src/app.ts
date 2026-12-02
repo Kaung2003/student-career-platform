@@ -8,6 +8,7 @@ import { accountRouter } from "./routes/account.routes.js";
 import { profileRouter } from "./routes/profile.routes.js";
 import { projectRouter } from "./routes/project.routes.js";
 import { publicRouter } from "./routes/public.routes.js";
+import { fileRouter } from "./routes/file.routes.js";
 import { chatRouter } from "./routes/chat.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { certificationRouter } from "./routes/certification.routes.js";
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/public", publicRouter);
   app.use("/api/chat", chatRouter);
   app.use("/api/uploads", uploadRouter);
+  app.use("/api/files", fileRouter);
   app.use("/api/certifications", certificationRouter);
   app.use("/api/interview", interviewRouter);
   app.use("/api/feedback", feedbackRouter);

@@ -7,6 +7,8 @@ import { HttpError, parse } from "../lib/http.js";
 import { password, personName } from "../lib/schemas.js";
 import { clearSessionCookie } from "../lib/session.js";
 import { SALT_ROUNDS, startSession, toPublicUser } from "./auth.routes.js";
+import { removeFilesOfDeletedUser } from "../lib/storage.js";
+import { reportError } from "../lib/monitoring.js";
 
 export const accountRouter = Router();
 
@@ -89,6 +91,8 @@ accountRouter.delete("/", async (req, res) => {
 
   // Profile, projects, certifications, practice, chats and comments are removed by cascading deletes.
   await prisma.user.delete({ where: { id: user.id } });
+  // Uploaded files (resume, transcript, project images) live outside the database.
+  await removeFilesOfDeletedUser(user.id, reportError);
   clearSessionCookie(req, res);
   res.status(204).send();
 });

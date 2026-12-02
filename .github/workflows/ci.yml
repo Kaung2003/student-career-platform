@@ -41,7 +41,18 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      # A real S3-compatible server, so upload/download/delete are tested end to end (not mocked).
+      # The credentials are MinIO's throwaway defaults for this disposable container, not secrets.
+      - name: Start MinIO for the file storage tests
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            minio/minio:RELEASE.2025-04-22T22-12-26Z server /data
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9000/minio/health/live && exit 0; sleep 1; done
+          docker logs minio; exit 1
       - run: npm test
+        env:
+          TEST_S3_ENDPOINT: http://127.0.0.1:9000
       - run: npm run build
 
   frontend:
