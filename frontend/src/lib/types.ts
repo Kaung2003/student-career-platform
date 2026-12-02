@@ -20,9 +20,13 @@ export interface Project {
   createdAt: string;
 }
 
+/** PUBLIC: Discover + search engines. UNLISTED: direct link only. PRIVATE: owner (and admins) only. */
+export type ProfileVisibility = "PUBLIC" | "UNLISTED" | "PRIVATE";
+
 export interface StudentProfile {
   id: string;
   slug: string;
+  visibility: ProfileVisibility;
   headline: string | null;
   bio: string | null;
   school: string | null;
@@ -74,6 +78,7 @@ export interface PublicPortfolio {
   userId: string;
   name: string;
   slug: string;
+  visibility: ProfileVisibility;
   headline: string | null;
   bio: string | null;
   school: string | null;

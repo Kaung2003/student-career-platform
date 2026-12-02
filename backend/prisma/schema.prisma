@@ -46,6 +46,14 @@ enum ChatRole {
   ASSISTANT
 }
 
+// Who can see a student's portfolio.
+// PUBLIC: Discover, sitemap and direct link. UNLISTED: direct link only. PRIVATE: owner and admins only.
+enum ProfileVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
 enum NotificationType {
   COMMENT
   FEEDBACK_UPDATE
@@ -153,6 +161,7 @@ model StudentProfile {
   website       String?
   resumeUrl     String?
   transcriptUrl String?
+  visibility    ProfileVisibility @default(UNLISTED)
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId String @unique
@@ -163,6 +172,8 @@ model StudentProfile {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([visibility, updatedAt])
 }
 
 model Comment {

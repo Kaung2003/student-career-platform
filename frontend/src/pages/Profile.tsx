@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 import { useI18n } from "../i18n/I18nContext";
 import { api, ApiError } from "../lib/api";
-import type { StudentProfile } from "../lib/types";
+import type { ProfileVisibility, StudentProfile } from "../lib/types";
 import { SKILL_SUGGESTIONS } from "../lib/profile";
 import { PageHeader } from "../components/PageHeader";
 import { PROFILE_UPDATED_EVENT } from "../components/AppLayout";
@@ -31,6 +31,12 @@ function Section({ title, description, children }: { title: string; description:
   );
 }
 
+const VISIBILITY_OPTIONS = [
+  { value: "PUBLIC", label: "profile.visibilityPublic", hint: "profile.visibilityPublicHint" },
+  { value: "UNLISTED", label: "profile.visibilityUnlisted", hint: "profile.visibilityUnlistedHint" },
+  { value: "PRIVATE", label: "profile.visibilityPrivate", hint: "profile.visibilityPrivateHint" },
+] as const satisfies readonly { value: ProfileVisibility; label: string; hint: string }[];
+
 export function Profile() {
   const { user } = useAuth();
   const { toast } = useUi();
@@ -50,6 +56,7 @@ export function Profile() {
   const [website, setWebsite] = useState("");
   const [resumeUrl, setResumeUrl] = useState("");
   const [transcriptUrl, setTranscriptUrl] = useState("");
+  const [visibility, setVisibility] = useState<ProfileVisibility>("UNLISTED");
 
   useEffect(() => {
     api
@@ -68,6 +75,7 @@ export function Profile() {
         setWebsite(p.website ?? "");
         setResumeUrl(p.resumeUrl ?? "");
         setTranscriptUrl(p.transcriptUrl ?? "");
+        setVisibility(p.visibility);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -90,8 +98,10 @@ export function Profile() {
         website: website.trim() || null,
         resumeUrl: resumeUrl.trim() || null,
         transcriptUrl: transcriptUrl.trim() || null,
+        visibility,
       });
       setSlug(res.profile.slug);
+      setVisibility(res.profile.visibility);
       window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       toast(t("profile.saved"));
     } catch (err) {
@@ -238,6 +248,35 @@ export function Profile() {
                 />
               </div>
             </Field>
+          </Section>
+
+          <Section title={t("profile.privacyTitle")} description={t("profile.privacyDescription")}>
+            <fieldset className="space-y-2">
+              <legend className="sr-only">{t("profile.privacyTitle")}</legend>
+              {VISIBILITY_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
+                    visibility === option.value
+                      ? "border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-500/10"
+                      : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="visibility"
+                    value={option.value}
+                    checked={visibility === option.value}
+                    onChange={() => setVisibility(option.value)}
+                    className="mt-1 h-4 w-4 accent-blue-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-900 dark:text-white">{t(option.label)}</span>
+                    <span className="block text-sm text-slate-500 dark:text-slate-400">{t(option.hint)}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
           </Section>
 
           <Section title={t("profile.documentsTitle")} description={t("profile.documentsDescription")}>
