@@ -6,24 +6,30 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, parse } from "../lib/http.js";
 import { clientIp } from "../lib/client-ip.js";
 import { notify } from "../lib/notify.js";
+import { canViewProfile, LISTED, setProfileResponseHeaders } from "../lib/visibility.js";
 
 export const publicRouter = Router();
 
 publicRouter.get("/", async (req, res) => {
   const { q } = parse(z.object({ q: z.string().trim().max(100).optional() }), req.query);
 
+  // Only PUBLIC students are listed; UNLISTED and PRIVATE never appear here, even when searched for by name.
   const profiles = await prisma.studentProfile.findMany({
     where: q
       ? {
-          OR: [
-            { user: { name: { contains: q, mode: "insensitive" } } },
-            { school: { contains: q, mode: "insensitive" } },
-            { headline: { contains: q, mode: "insensitive" } },
-            { skills: { has: q } },
+          AND: [
+            LISTED,
+            {
+              OR: [
+                { user: { name: { contains: q, mode: "insensitive" } } },
+                { school: { contains: q, mode: "insensitive" } },
+                { headline: { contains: q, mode: "insensitive" } },
+                { skills: { has: q } },
+              ],
+            },
           ],
-          user: { suspended: false },
         }
-      : { user: { suspended: false } },
+      : LISTED,
     include: { user: { select: { name: true } } },
     orderBy: { updatedAt: "desc" },
     take: 50,
@@ -41,10 +47,10 @@ publicRouter.get("/", async (req, res) => {
   });
 });
 
-/** Slugs for the sitemap. */
+/** Slugs for the sitemap: PUBLIC profiles only, so search engines never learn unlisted or private links. */
 publicRouter.get("/sitemap", async (_req, res) => {
   const profiles = await prisma.studentProfile.findMany({
-    where: { user: { suspended: false } },
+    where: LISTED,
     select: { slug: true, updatedAt: true },
     orderBy: { updatedAt: "desc" },
     take: 5000,
@@ -85,9 +91,10 @@ publicRouter.get("/:slug", optionalAuth, async (req, res) => {
     },
   });
 
-  if (!profile || profile.user.suspended) {
+  if (!profile || !canViewProfile({ ...profile, suspended: profile.user.suspended }, req.auth)) {
     throw new HttpError(404, "Portfolio not found");
   }
+  setProfileResponseHeaders(res, profile.visibility);
 
   // Count visits from everyone except the owner; crawlers asking only for share-preview data opt out.
   if (req.auth?.userId !== profile.userId && req.query["track"] !== "0") {
@@ -98,6 +105,7 @@ publicRouter.get("/:slug", optionalAuth, async (req, res) => {
     userId: profile.userId,
     name: profile.user.name,
     slug: profile.slug,
+    visibility: profile.visibility,
     headline: profile.headline,
     bio: profile.bio,
     school: profile.school,
@@ -112,16 +120,21 @@ publicRouter.get("/:slug", optionalAuth, async (req, res) => {
   });
 });
 
-async function profileBySlugOr404(slug: string) {
-  const profile = await prisma.studentProfile.findUnique({ where: { slug } });
-  if (!profile) {
+/** The profile behind a slug, or 404 when it doesn't exist or this viewer may not see it. */
+async function visibleProfileOr404(slug: string, viewer: Express.Request["auth"]) {
+  const profile = await prisma.studentProfile.findUnique({
+    where: { slug },
+    include: { user: { select: { suspended: true } } },
+  });
+  if (!profile || !canViewProfile({ ...profile, suspended: profile.user.suspended }, viewer)) {
     throw new HttpError(404, "Portfolio not found");
   }
   return profile;
 }
 
-publicRouter.get("/:slug/comments", async (req, res) => {
-  const profile = await profileBySlugOr404(req.params["slug"] as string);
+publicRouter.get("/:slug/comments", optionalAuth, async (req, res) => {
+  const profile = await visibleProfileOr404(req.params["slug"] as string, req.auth);
+  setProfileResponseHeaders(res, profile.visibility);
 
   const comments = await prisma.comment.findMany({
     where: { profileId: profile.id },
@@ -147,7 +160,7 @@ const commentSchema = z.object({
 
 publicRouter.post("/:slug/comments", requireAuth, async (req, res) => {
   const { body } = parse(commentSchema, req.body);
-  const profile = await profileBySlugOr404(req.params["slug"] as string);
+  const profile = await visibleProfileOr404(req.params["slug"] as string, req.auth);
 
   const comment = await prisma.comment.create({
     data: { body, profileId: profile.id, authorId: req.auth!.userId },
@@ -170,7 +183,7 @@ publicRouter.post("/:slug/comments", requireAuth, async (req, res) => {
 });
 
 publicRouter.delete("/:slug/comments/:commentId", requireAuth, async (req, res) => {
-  const profile = await profileBySlugOr404(req.params["slug"] as string);
+  const profile = await visibleProfileOr404(req.params["slug"] as string, req.auth);
   const comment = await prisma.comment.findUnique({ where: { id: req.params["commentId"] as string } });
 
   if (!comment || comment.profileId !== profile.id) {

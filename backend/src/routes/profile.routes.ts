@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { slugify, uniqueSlugFrom } from "../lib/slugify.js";
 import { HttpError, parse } from "../lib/http.js";
 import { optionalText, optionalUrl, tagList } from "../lib/schemas.js";
+import { VISIBILITIES } from "../lib/visibility.js";
 
 export const profileRouter = Router();
 
@@ -31,6 +32,7 @@ const profileSchema = z.object({
   website: optionalUrl.optional(),
   resumeUrl: optionalUrl.optional(),
   transcriptUrl: optionalUrl.optional(),
+  visibility: z.enum(VISIBILITIES).optional(),
 });
 
 profileRouter.put("/me", async (req, res) => {

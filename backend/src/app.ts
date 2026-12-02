@@ -63,6 +63,12 @@ export function createApp() {
   });
 
   app.use("/api", apiLimiter);
+  // API answers are personal (sessions, private profiles): no shared cache may keep them.
+  // A route may still override this, e.g. for truly public data.
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   app.use("/api/auth", authRouter);
   app.use("/api/account", accountRouter);
   app.use("/api/profile", profileRouter);
