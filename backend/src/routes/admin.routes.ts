@@ -7,6 +7,8 @@ import { notify } from "../lib/notify.js";
 import { localizeQuestion } from "../lib/interview-translations.js";
 import { parse, HttpError } from "../lib/http.js";
 import { z } from "zod";
+import { removeFilesOfDeletedUser } from "../lib/storage.js";
+import { reportError } from "../lib/monitoring.js";
 
 export const adminRouter = Router();
 
@@ -199,6 +201,7 @@ adminRouter.delete("/users/:id", async (req, res) => {
   }
 
   await prisma.user.delete({ where: { id } });
+  await removeFilesOfDeletedUser(id, reportError);
   await audit(req.auth!.userId, "user.deleted", "user", id, { email: existing.email, name: existing.name });
   res.status(204).send();
 });

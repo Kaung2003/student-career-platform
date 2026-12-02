@@ -1,26 +1,25 @@
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../middleware/require-auth.js";
-import { isStorageConfigured, uploadFile } from "../lib/storage.js";
+import { FILE_KINDS, isStorageConfigured, putFile, type FileKind } from "../lib/storage.js";
+import { sniffFileType } from "../lib/file-type.js";
+import { appUrl } from "../lib/email.js";
 
 export const uploadRouter = Router();
 
 uploadRouter.use(requireAuth);
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-const ALLOWED_TYPES = ["resume", "transcript", "project-image"] as const;
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 // Which file formats each kind of upload accepts.
-const ALLOWED_MIME: Record<(typeof ALLOWED_TYPES)[number], string[]> = {
+const ALLOWED_MIME: Record<FileKind, string[]> = {
   resume: ["application/pdf"],
   transcript: ["application/pdf"],
   "project-image": ["image/png", "image/jpeg", "image/webp", "image/gif"],
 };
-type UploadType = (typeof ALLOWED_TYPES)[number];
 
-function isUploadType(value: unknown): value is UploadType {
-  return typeof value === "string" && (ALLOWED_TYPES as readonly string[]).includes(value);
+function isFileKind(value: unknown): value is FileKind {
+  return typeof value === "string" && (FILE_KINDS as readonly string[]).includes(value);
 }
 
 uploadRouter.get("/status", (_req, res) => {
@@ -34,8 +33,8 @@ uploadRouter.post("/", upload.single("file"), async (req, res) => {
   }
 
   const type = req.body?.["type"];
-  if (!isUploadType(type)) {
-    res.status(400).json({ error: `type must be one of: ${ALLOWED_TYPES.join(", ")}` });
+  if (!isFileKind(type)) {
+    res.status(400).json({ error: `type must be one of: ${FILE_KINDS.join(", ")}` });
     return;
   }
 
@@ -44,11 +43,14 @@ uploadRouter.post("/", upload.single("file"), async (req, res) => {
     return;
   }
 
-  if (!ALLOWED_MIME[type].includes(req.file.mimetype)) {
+  // Trust the file's bytes, not the name or the type the browser claims.
+  const actual = sniffFileType(req.file.buffer);
+  if (!actual || !ALLOWED_MIME[type].includes(actual)) {
     res.status(400).json({ error: `This file type isn't allowed. Use: ${ALLOWED_MIME[type].join(", ")}` });
     return;
   }
 
-  const url = await uploadFile(req.file.buffer, req.file.mimetype, `${type}/${req.auth!.userId}`);
-  res.json({ url });
+  const key = await putFile(type, req.auth!.userId, req.file.buffer, actual);
+  // A link to our own API (same site as the app), never to the bucket: every download is permission-checked.
+  res.status(201).json({ url: `${appUrl()}/api/files/${key}` });
 });

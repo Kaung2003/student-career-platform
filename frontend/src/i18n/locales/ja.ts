@@ -29,6 +29,7 @@ export const ja: Record<MessageKey, string> = {
   "common.upload": "アップロード",
   "common.uploading": "アップロード中...",
   "common.uploadFailed": "アップロードに失敗しました",
+  "common.uploadUnavailable": "現在ファイルのアップロードは利用できません。代わりにリンクを貼り付けてください。",
   "common.somethingWrong": "問題が発生しました",
   "common.classOf": "{year}年卒業予定",
   "common.today": "今日",

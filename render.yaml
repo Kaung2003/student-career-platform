@@ -51,6 +51,7 @@ services:
       - key: SENTRY_DSN
         sync: false
       # Optional: Cloudflare R2 storage for resume/transcript/image uploads.
+      # The bucket must stay PRIVATE: files are served only through /api/files with permission checks.
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID
@@ -58,6 +59,4 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: R2_BUCKET_NAME
-        sync: false
-      - key: R2_PUBLIC_URL
         sync: false
