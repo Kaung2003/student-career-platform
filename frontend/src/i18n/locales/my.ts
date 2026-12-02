@@ -29,6 +29,7 @@ export const my: Record<MessageKey, string> = {
   "common.upload": "တင်ရန်",
   "common.uploading": "တင်နေသည်...",
   "common.uploadFailed": "တင်၍ မရပါ",
+  "common.uploadUnavailable": "ယခု ဖိုင်တင်ခြင်း မရနိုင်သေးပါ။ လင့်ခ်ကို ကူးထည့်ပါ။",
   "common.somethingWrong": "တစ်ခုခု မှားယွင်းနေပါသည်",
   "common.classOf": "{year} ခုနှစ် ဘွဲ့ရ",
   "common.today": "ယနေ့",

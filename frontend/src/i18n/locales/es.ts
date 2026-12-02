@@ -29,6 +29,7 @@ export const es: Record<MessageKey, string> = {
   "common.upload": "Subir",
   "common.uploading": "Subiendo...",
   "common.uploadFailed": "Error al subir el archivo",
+  "common.uploadUnavailable": "La subida de archivos no está disponible ahora. Pega un enlace en su lugar.",
   "common.somethingWrong": "Algo salió mal",
   "common.classOf": "Promoción {year}",
   "common.today": "Hoy",

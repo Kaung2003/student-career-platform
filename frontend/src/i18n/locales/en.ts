@@ -28,6 +28,7 @@ export const en = {
   "common.upload": "Upload",
   "common.uploading": "Uploading...",
   "common.uploadFailed": "Upload failed",
+  "common.uploadUnavailable": "File upload isn't available right now. Paste a link instead.",
   "common.somethingWrong": "Something went wrong",
   "common.classOf": "Class of {year}",
   "common.today": "Today",

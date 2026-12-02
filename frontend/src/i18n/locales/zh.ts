@@ -29,6 +29,7 @@ export const zh: Record<MessageKey, string> = {
   "common.upload": "上传",
   "common.uploading": "上传中...",
   "common.uploadFailed": "上传失败",
+  "common.uploadUnavailable": "目前无法上传文件，请改为粘贴链接。",
   "common.somethingWrong": "出了点问题",
   "common.classOf": "{year} 届",
   "common.today": "今天",

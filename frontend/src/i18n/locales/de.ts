@@ -29,6 +29,7 @@ export const de: Record<MessageKey, string> = {
   "common.upload": "Hochladen",
   "common.uploading": "Wird hochgeladen...",
   "common.uploadFailed": "Hochladen fehlgeschlagen",
+  "common.uploadUnavailable": "Datei-Upload ist gerade nicht verfügbar. Füge stattdessen einen Link ein.",
   "common.somethingWrong": "Etwas ist schiefgelaufen",
   "common.classOf": "Abschluss {year}",
   "common.today": "Heute",
