@@ -55,6 +55,17 @@ function coverFor(index: number) {
   return COVERS[index % COVERS.length];
 }
 
+/** Adds (or removes) <meta name="robots">, so crawlers that run JavaScript also skip non-public pages. */
+function setRobots(content: string | null) {
+  document.querySelectorAll('meta[name="robots"][data-visibility]').forEach((el) => el.remove());
+  if (!content) return;
+  const meta = document.createElement("meta");
+  meta.name = "robots";
+  meta.content = content;
+  meta.dataset["visibility"] = "true";
+  document.head.appendChild(meta);
+}
+
 export function PublicPortfolio() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
@@ -83,6 +94,7 @@ export function PublicPortfolio() {
       .get<PublicPortfolioData>(`/public/${slug}`)
       .then((d) => {
         setData(d);
+        setRobots(d.visibility === "PUBLIC" ? null : "noindex, nofollow");
         document.title = `${d.name}${d.headline ? ` — ${d.headline}` : ""} | Student Career Platform`;
       })
       .catch((err) => {
@@ -93,6 +105,7 @@ export function PublicPortfolio() {
       .finally(() => setLoading(false));
 
     void loadComments();
+    return () => setRobots(null);
   }, [slug, loadComments]);
 
   async function handleCommentSubmit(e: SubmitEvent) {
@@ -162,6 +175,12 @@ export function PublicPortfolio() {
   }
 
   const isOwner = user?.id === data.userId;
+  const ownerBanner =
+    data.visibility === "PRIVATE"
+      ? t("portfolio.ownerBannerPrivate")
+      : data.visibility === "UNLISTED"
+        ? t("portfolio.ownerBannerUnlisted")
+        : t("portfolio.ownerBanner");
   const links = [
     data.github && { href: data.github, label: "GitHub", icon: GithubIcon },
     data.linkedin && { href: data.linkedin, label: "LinkedIn", icon: LinkedinIcon },
@@ -177,10 +196,15 @@ export function PublicPortfolio() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <Navbar />
 
+      {!isOwner && data.visibility === "PRIVATE" && (
+        <div className="border-b border-amber-200 bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/10">
+          <p className="mx-auto max-w-6xl px-4 py-2.5 text-sm text-amber-800 sm:px-6 dark:text-amber-200">{t("portfolio.adminPrivateBanner")}</p>
+        </div>
+      )}
       {isOwner && (
         <div className="border-b border-blue-100 bg-blue-50 dark:border-blue-500/20 dark:bg-blue-500/10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm sm:px-6">
-            <p className="text-blue-800 dark:text-blue-200">{t("portfolio.ownerBanner")}</p>
+            <p className="text-blue-800 dark:text-blue-200">{ownerBanner}</p>
             <Link to="/profile" className="font-medium text-blue-700 hover:underline dark:text-blue-300">
               {t("portfolio.editProfile")}
             </Link>
